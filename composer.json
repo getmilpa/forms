@@ -1,0 +1,75 @@
+{
+    "name": "milpa/forms",
+    "description": "Opt-in web form binding, XSS-escaped HTML rendering, CSRF protection, and localized validation over milpa/live schemas and milpa/command Operation contracts.",
+    "keywords": [
+        "php",
+        "milpa",
+        "framework",
+        "forms",
+        "validation",
+        "csrf",
+        "localization",
+        "psr-15",
+        "capability"
+    ],
+    "type": "milpa-capability",
+    "license": "Apache-2.0",
+    "homepage": "https://github.com/getmilpa/forms",
+    "authors": [
+        {
+            "name": "Rodrigo Vicente - TeamX Agency",
+            "homepage": "https://x.com/rodrigoteamx"
+        }
+    ],
+    "require": {
+        "php": ">=8.3",
+        "milpa/command": ">=0.31 <1.0",
+        "milpa/live": ">=0.25 <1.0",
+        "milpa/web-security": ">=0.1 <1.0",
+        "psr/http-factory": "^1.0",
+        "psr/http-message": "^1.1 || ^2.0",
+        "psr/http-server-handler": "^1.0"
+    },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.75",
+        "milpa/core": ">=0.15 <1.0",
+        "nyholm/psr7": "^1.8",
+        "phpstan/phpdoc-parser": "^2.3",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^11.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Milpa\\Forms\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Milpa\\Forms\\Tests\\": "tests/",
+            "Milpa\\Docs\\": "vendor/milpa/core/tools/gen-docs/"
+        }
+    },
+    "extra": {
+        "milpa": {
+            "capability": {
+                "id": "forms",
+                "title": "Opt-in web form binding, escaped HTML rendering, CSRF integration, and localized validation over Operation schemas",
+                "unlocks": [
+                    "Milpa\\Forms\\OperationFormBinder",
+                    "Milpa\\Forms\\BoundOperationForm",
+                    "Milpa\\Forms\\ErrorTranslatorInterface",
+                    "Milpa\\Forms\\LocaleErrorTranslator",
+                    "Milpa\\Forms\\FormHtmlRenderer",
+                    "Milpa\\Forms\\OperationFormHandler"
+                ],
+                "provides": [
+                    "http.forms"
+                ],
+                "briefing": "Composer library milpa/forms is installed and autoloaded (do NOT add to plugin requires; adds zero cookies or session state to unopted routes). Bind PSR-7 requests directly against a milpa/command Operation inputSchema via Milpa\\Forms\\OperationFormBinder (composing milpa/live SchemaFormParser and FormBinder plus LocaleErrorTranslator for en/es/custom error localization). Render escaped HTML5 forms with FormHtmlRenderer (including hidden _csrf when present) and serve explicit form endpoints via OperationFormHandler($operation, $executor, $responseFactory) behind milpa/web-security CsrfMiddleware scoped by PathMatcher: invalid submissions return 422 with localized alerts and never call $executor.",
+                "contracts": {
+                    "http.forms": "Milpa\\Forms\\OperationFormHandler"
+                }
+            }
+        }
+    }
+}

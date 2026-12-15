@@ -1,0 +1,118 @@
+<?php
+
+/**
+ * This file is part of milpa/forms — opt-in web form binding, CSRF, and localized validation over Operation schemas.
+ *
+ * (c) Rodrigo Vicente - TeamX Agency — https://teamx.agency <hola@teamx.agency>
+ *
+ * @license Apache-2.0
+ *
+ * @link    https://github.com/getmilpa/forms
+ */
+
+declare(strict_types=1);
+
+namespace Milpa\Forms;
+
+use Milpa\Live\Schema\FieldType;
+use Milpa\Live\Schema\FormField;
+
+/**
+ * Pure, XSS-escaped HTML5 renderer for {@see BoundOperationForm} instances.
+ *
+ * Renders hidden `_csrf` tokens only when present, preserves submitted values on validation failure,
+ * and outputs localized `<p role="alert">` messages beside invalid fields.
+ */
+final readonly class FormHtmlRenderer
+{
+    public function __construct(private string $csrfFieldName = '_csrf')
+    {
+    }
+
+    /**
+     * Renders `$form` as a complete escaped HTML `<form>` element posting to `$action`.
+     */
+    public function render(BoundOperationForm $form, string $action, string $submitLabel = 'Submit'): string
+    {
+        $parts = [
+            \sprintf(
+                '<form method="post" action="%s" data-operation="%s" novalidate>',
+                self::esc($action),
+                self::esc($form->operationName),
+            ),
+        ];
+
+        if ($form->csrfToken !== null) {
+            $parts[] = \sprintf(
+                '<input type="hidden" name="%s" value="%s">',
+                self::esc($this->csrfFieldName),
+                self::esc($form->csrfToken),
+            );
+        }
+
+        foreach ($form->view->definition->fields as $field) {
+            $value = $form->view->values[$field->name] ?? null;
+            $errors = $form->localizedErrors[$field->name] ?? [];
+            $parts[] = $this->renderField($field, $value, $errors);
+        }
+
+        $parts[] = \sprintf('<button type="submit">%s</button>', self::esc($submitLabel));
+        $parts[] = '</form>';
+
+        return implode("\n", $parts);
+    }
+
+    /**
+     * Renders one form field container with label, control, and localized errors.
+     *
+     * @param list<string> $errors
+     */
+    private function renderField(FormField $field, mixed $value, array $errors): string
+    {
+        $id = 'field_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $field->name);
+        $requiredAttr = $field->required ? ' required' : '';
+        $invalidAttr = $errors !== [] ? ' aria-invalid="true"' : '';
+        $lines = [
+            '<div data-field="' . self::esc($field->name) . '">',
+            \sprintf('<label for="%s">%s</label>', self::esc($id), self::esc($field->label)),
+        ];
+
+        if ($field->constraints->enumOptions !== null) {
+            $lines[] = \sprintf('<select id="%s" name="%s"%s%s>', self::esc($id), self::esc($field->name), $requiredAttr, $invalidAttr);
+            foreach ($field->constraints->enumOptions as $option) {
+                $optStr = (string) $option;
+                $selected = $value === $option ? ' selected' : '';
+                $lines[] = \sprintf('<option value="%s"%s>%s</option>', self::esc($optStr), $selected, self::esc($optStr));
+            }
+            $lines[] = '</select>';
+        } elseif ($field->type === FieldType::Boolean) {
+            $checked = $value === true ? ' checked' : '';
+            $lines[] = \sprintf('<input type="checkbox" id="%s" name="%s" value="1"%s%s>', self::esc($id), self::esc($field->name), $checked, $invalidAttr);
+        } else {
+            $inputType = $field->type === FieldType::Integer || $field->type === FieldType::Number ? 'number' : 'text';
+            $valStr = \is_scalar($value) ? (string) $value : '';
+            $lines[] = \sprintf(
+                '<input type="%s" id="%s" name="%s" value="%s"%s%s>',
+                $inputType,
+                self::esc($id),
+                self::esc($field->name),
+                self::esc($valStr),
+                $requiredAttr,
+                $invalidAttr,
+            );
+        }
+
+        foreach ($errors as $message) {
+            $lines[] = \sprintf('<p role="alert">%s</p>', self::esc($message));
+        }
+
+        $lines[] = '</div>';
+
+        return implode("\n", $lines);
+    }
+
+    private static function esc(string $text): string
+    {
+        return htmlspecialchars($text, \ENT_QUOTES | \ENT_SUBSTITUTE, 'UTF-8');
+    }
+}
