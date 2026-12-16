@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/getmilpa/forms/compare/v0.1.0...v0.2.0) (2026-12-16)
+
+
+### Features
+
+* **forms:** forward FieldConstraints to HTML5 attributes, render textarea for long text, and disambiguate briefing ([#2](https://github.com/getmilpa/forms/issues/2)) ([0ff83c6](https://github.com/getmilpa/forms/commit/0ff83c6492d0132c1b6b08c5a46e02e9ec5c44c8))
+
 ## 0.1.0 (2026-12-15)
 
 
