@@ -88,17 +88,31 @@ final readonly class FormHtmlRenderer
         } elseif ($field->type === FieldType::Boolean) {
             $checked = $value === true ? ' checked' : '';
             $lines[] = \sprintf('<input type="checkbox" id="%s" name="%s" value="1"%s%s>', self::esc($id), self::esc($field->name), $checked, $invalidAttr);
+        } elseif ($field->type === FieldType::Text && $field->constraints->maxLength !== null && $field->constraints->maxLength > 200) {
+            $valStr = \is_scalar($value) ? (string) $value : '';
+            $constraintAttrs = $this->constraintAttributes($field);
+            $lines[] = \sprintf(
+                '<textarea id="%s" name="%s"%s%s%s>%s</textarea>',
+                self::esc($id),
+                self::esc($field->name),
+                $requiredAttr,
+                $invalidAttr,
+                $constraintAttrs,
+                self::esc($valStr),
+            );
         } else {
             $inputType = $field->type === FieldType::Integer || $field->type === FieldType::Number ? 'number' : 'text';
             $valStr = \is_scalar($value) ? (string) $value : '';
+            $constraintAttrs = $this->constraintAttributes($field);
             $lines[] = \sprintf(
-                '<input type="%s" id="%s" name="%s" value="%s"%s%s>',
+                '<input type="%s" id="%s" name="%s" value="%s"%s%s%s>',
                 $inputType,
                 self::esc($id),
                 self::esc($field->name),
                 self::esc($valStr),
                 $requiredAttr,
                 $invalidAttr,
+                $constraintAttrs,
             );
         }
 
@@ -109,6 +123,32 @@ final readonly class FormHtmlRenderer
         $lines[] = '</div>';
 
         return implode("\n", $lines);
+    }
+
+    private function constraintAttributes(FormField $field): string
+    {
+        $attrs = '';
+        $c = $field->constraints;
+        if ($c->minLength !== null) {
+            $attrs .= ' minlength="' . $c->minLength . '"';
+        }
+        if ($c->maxLength !== null) {
+            $attrs .= ' maxlength="' . $c->maxLength . '"';
+        }
+        if ($c->min !== null) {
+            $attrs .= ' min="' . self::esc((string) $c->min) . '"';
+        }
+        if ($c->max !== null) {
+            $attrs .= ' max="' . self::esc((string) $c->max) . '"';
+        }
+        if ($field->type === FieldType::Number) {
+            $attrs .= ' step="any"';
+        }
+        if ($c->pattern !== null && $field->type === FieldType::Text && ($c->maxLength === null || $c->maxLength <= 200)) {
+            $attrs .= ' pattern="' . self::esc($c->pattern->raw) . '"';
+        }
+
+        return $attrs;
     }
 
     private static function esc(string $text): string
