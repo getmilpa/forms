@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/getmilpa/forms/compare/v0.2.0...v0.3.0) (2026-12-17)
+
+
+### Features
+
+* add localized format validation, semantic input types, and accessible FormDocument shell ([#4](https://github.com/getmilpa/forms/issues/4)) ([42041c7](https://github.com/getmilpa/forms/commit/42041c7fb54eb9c04b5172dafca9435ef7d2f07d))
+
 ## [0.2.0](https://github.com/getmilpa/forms/compare/v0.1.0...v0.2.0) (2026-12-16)
 
 
