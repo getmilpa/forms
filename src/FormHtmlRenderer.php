@@ -101,7 +101,7 @@ final readonly class FormHtmlRenderer
                 self::esc($valStr),
             );
         } else {
-            $inputType = $field->type === FieldType::Integer || $field->type === FieldType::Number ? 'number' : 'text';
+            $inputType = $this->inputTypeFor($field);
             $valStr = \is_scalar($value) ? (string) $value : '';
             $constraintAttrs = $this->constraintAttributes($field);
             $lines[] = \sprintf(
@@ -123,6 +123,20 @@ final readonly class FormHtmlRenderer
         $lines[] = '</div>';
 
         return implode("\n", $lines);
+    }
+
+    private function inputTypeFor(FormField $field): string
+    {
+        if ($field->type === FieldType::Integer || $field->type === FieldType::Number) {
+            return 'number';
+        }
+
+        return match ($field->constraints->format) {
+            'email' => 'email',
+            'date' => 'date',
+            'uri' => 'url',
+            default => 'text',
+        };
     }
 
     private function constraintAttributes(FormField $field): string

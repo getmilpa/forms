@@ -51,6 +51,7 @@ final readonly class OperationFormHandler implements RequestHandlerInterface
         private FormHtmlRenderer $renderer = new FormHtmlRenderer(),
         ?callable $localeResolver = null,
         private string $submitLabel = 'Submit',
+        private ?string $documentTitle = null,
     ) {
         $this->executor = \Closure::fromCallable($executor);
         $this->localeResolver = $localeResolver === null ? null : \Closure::fromCallable($localeResolver);
@@ -73,7 +74,9 @@ final readonly class OperationFormHandler implements RequestHandlerInterface
                 locale: $locale,
             );
 
-            return $this->html(200, $this->renderer->render($form, $action, $this->submitLabel));
+            $markup = $this->renderer->render($form, $action, $this->submitLabel);
+
+            return $this->html(200, $this->maybeWrapDocument($markup, $locale));
         }
 
         if ($method !== 'POST') {
@@ -82,7 +85,9 @@ final readonly class OperationFormHandler implements RequestHandlerInterface
 
         $bound = $this->binder->bindRequest($this->operation, $request, $locale);
         if (!$bound->isValid()) {
-            return $this->html(422, $this->renderer->render($bound, $action, $this->submitLabel));
+            $markup = $this->renderer->render($bound, $action, $this->submitLabel);
+
+            return $this->html(422, $this->maybeWrapDocument($markup, $locale));
         }
 
         return ($this->executor)($this->operation, $bound->values, $request);
@@ -108,6 +113,15 @@ final readonly class OperationFormHandler implements RequestHandlerInterface
         $tag = trim(explode(';', $first, 2)[0]);
 
         return $tag !== '' ? $tag : 'en';
+    }
+
+    private function maybeWrapDocument(string $markup, string $locale): string
+    {
+        if ($this->documentTitle === null) {
+            return $markup;
+        }
+
+        return FormDocument::wrap($this->documentTitle, $markup, $locale);
     }
 
     /**
