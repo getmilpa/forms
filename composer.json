@@ -24,7 +24,7 @@
     "require": {
         "php": ">=8.3",
         "milpa/command": ">=0.31 <1.0",
-        "milpa/live": ">=0.25 <1.0",
+        "milpa/live": ">=0.29.1 <1.0",
         "milpa/web-security": ">=0.1 <1.0",
         "psr/http-factory": "^1.0",
         "psr/http-message": "^1.1 || ^2.0",
@@ -60,6 +60,7 @@
                     "Milpa\\Forms\\ErrorTranslatorInterface",
                     "Milpa\\Forms\\LocaleErrorTranslator",
                     "Milpa\\Forms\\FormHtmlRenderer",
+                    "Milpa\\Forms\\FormDocument",
                     "Milpa\\Forms\\OperationFormHandler"
                 ],
                 "provides": [

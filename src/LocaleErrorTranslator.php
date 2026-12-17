@@ -35,6 +35,12 @@ final readonly class LocaleErrorTranslator implements ErrorTranslatorInterface
             'too_long' => '{label} is too long.',
             'pattern_mismatch' => '{label} does not match the required format.',
             'not_in_enum' => '{label} must be one of the allowed options.',
+            'invalid_email' => '{label} must be a valid email address.',
+            'invalid_date' => '{label} must be a valid date (YYYY-MM-DD).',
+            'invalid_date_time' => '{label} must be a valid date and time.',
+            'invalid_uuid' => '{label} must be a valid UUID.',
+            'invalid_uri' => '{label} must be a valid URI.',
+            'invalid_format' => '{label} has an invalid format.',
         ],
         'es' => [
             'required' => '{label} es obligatorio.',
@@ -47,6 +53,12 @@ final readonly class LocaleErrorTranslator implements ErrorTranslatorInterface
             'too_long' => '{label} es demasiado largo.',
             'pattern_mismatch' => '{label} no cumple con el formato requerido.',
             'not_in_enum' => '{label} debe ser una de las opciones permitidas.',
+            'invalid_email' => '{label} debe ser un correo electrónico válido.',
+            'invalid_date' => '{label} debe ser una fecha válida (AAAA-MM-DD).',
+            'invalid_date_time' => '{label} debe ser una fecha y hora válida.',
+            'invalid_uuid' => '{label} debe ser un UUID válido.',
+            'invalid_uri' => '{label} debe ser una URI válida.',
+            'invalid_format' => '{label} tiene un formato no válido.',
         ],
     ];
 
