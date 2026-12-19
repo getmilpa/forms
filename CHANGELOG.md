@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.0](https://github.com/getmilpa/forms/compare/v0.2.2...v0.1.0) (2026-12-19)
+
+
+### Features
+
+* add localized format validation, semantic input types, and accessible FormDocument shell ([#4](https://github.com/getmilpa/forms/issues/4)) ([42041c7](https://github.com/getmilpa/forms/commit/42041c7fb54eb9c04b5172dafca9435ef7d2f07d))
+* **forms:** forward FieldConstraints to HTML5 attributes, render textarea for long text, and disambiguate briefing ([#2](https://github.com/getmilpa/forms/issues/2)) ([0ff83c6](https://github.com/getmilpa/forms/commit/0ff83c6492d0132c1b6b08c5a46e02e9ec5c44c8))
+* initial milpa/forms opt-in web form capability ([444729c](https://github.com/getmilpa/forms/commit/444729c8cf5e07d7ef0c66ab7af7a6fc4ef4cc0f))
+
 ## [0.2.2](https://github.com/getmilpa/forms/compare/v0.2.1...v0.2.2) (2026-12-19)
 
 ### Bug Fixes
