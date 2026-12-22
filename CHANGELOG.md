@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/getmilpa/forms/compare/v0.2.2...v0.3.0) (2026-12-22)
+
+
+### Features
+
+* add dynamic FieldOption maps with allowlist validation ([#9](https://github.com/getmilpa/forms/issues/9)) ([e17e340](https://github.com/getmilpa/forms/commit/e17e340be0979596ab4720da69646eb906858ec2))
+
 ## [0.2.2](https://github.com/getmilpa/forms/compare/v0.2.1...v0.2.2) (2026-12-19)
 
 ### Bug Fixes
