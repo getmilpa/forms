@@ -56,7 +56,8 @@ $handler = new OperationFormHandler(
 | Class or Interface | Role |
 | --- | --- |
 | `Milpa\Forms\OperationFormBinder` | Binds PSR-7 form or JSON requests against `Operation::$inputSchema` via `milpa/live` |
-| `Milpa\Forms\BoundOperationForm` | Immutable `FormView`, coerced values, localized errors, and optional CSRF token |
+| `Milpa\Forms\BoundOperationForm` | Immutable `FormView`, coerced values, localized errors, optional CSRF token, and dynamic field options |
+| `Milpa\Forms\FieldOption` | Immutable `(value, label, disabled)` option for repository- or tenant-backed `<select>` fields |
 | `Milpa\Forms\ErrorTranslatorInterface` | Contract translating `milpa/live` `FieldError` codes into localized messages |
 | `Milpa\Forms\LocaleErrorTranslator` | Built-in `en` and `es` message catalogs with custom locale override support |
 | `Milpa\Forms\FormHtmlRenderer` | Pure XSS-escaped HTML5 form renderer (`input`, `select`, `checkbox`, `_csrf`, alerts) |

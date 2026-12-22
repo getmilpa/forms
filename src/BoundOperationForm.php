@@ -22,8 +22,9 @@ use Milpa\Live\Schema\FormView;
 final readonly class BoundOperationForm
 {
     /**
-     * @param array<string, mixed>        $values          coerced input values ready for governed Operation execution when valid
-     * @param array<string, list<string>> $localizedErrors map of field name to localized error messages
+     * @param array<string, mixed>             $values          coerced input values ready for governed Operation execution when valid
+     * @param array<string, list<string>>      $localizedErrors map of field name to localized error messages
+     * @param array<string, list<FieldOption>> $fieldOptions    optional dynamic `(value, label, disabled)` options keyed by field name
      */
     public function __construct(
         public string $operationName,
@@ -32,6 +33,7 @@ final readonly class BoundOperationForm
         public array $localizedErrors,
         public ?string $csrfToken = null,
         public string $locale = 'en',
+        public array $fieldOptions = [],
     ) {
     }
 

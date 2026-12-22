@@ -53,7 +53,7 @@ final readonly class FormHtmlRenderer
         foreach ($form->view->definition->fields as $field) {
             $value = $form->view->values[$field->name] ?? null;
             $errors = $form->localizedErrors[$field->name] ?? [];
-            $parts[] = $this->renderField($field, $value, $errors);
+            $parts[] = $this->renderField($form, $field, $value, $errors);
         }
 
         $parts[] = \sprintf('<button type="submit">%s</button>', self::esc($submitLabel));
@@ -67,7 +67,7 @@ final readonly class FormHtmlRenderer
      *
      * @param list<string> $errors
      */
-    private function renderField(FormField $field, mixed $value, array $errors): string
+    private function renderField(BoundOperationForm $form, FormField $field, mixed $value, array $errors): string
     {
         $id = 'field_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $field->name);
         $requiredAttr = $field->required ? ' required' : '';
@@ -77,7 +77,21 @@ final readonly class FormHtmlRenderer
             \sprintf('<label for="%s">%s</label>', self::esc($id), self::esc($field->label)),
         ];
 
-        if ($field->constraints->enumOptions !== null) {
+        if (\array_key_exists($field->name, $form->fieldOptions)) {
+            $lines[] = \sprintf('<select id="%s" name="%s"%s%s>', self::esc($id), self::esc($field->name), $requiredAttr, $invalidAttr);
+            foreach ($form->fieldOptions[$field->name] as $opt) {
+                $selected = \is_scalar($value) && (string) $value === $opt->value ? ' selected' : '';
+                $disabled = $opt->disabled === true ? ' disabled' : '';
+                $lines[] = \sprintf(
+                    '<option value="%s"%s%s>%s</option>',
+                    self::esc($opt->value),
+                    $selected,
+                    $disabled,
+                    self::esc($opt->label),
+                );
+            }
+            $lines[] = '</select>';
+        } elseif ($field->constraints->enumOptions !== null) {
             $lines[] = \sprintf('<select id="%s" name="%s"%s%s>', self::esc($id), self::esc($field->name), $requiredAttr, $invalidAttr);
             foreach ($field->constraints->enumOptions as $option) {
                 $optStr = (string) $option;
