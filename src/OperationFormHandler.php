@@ -39,9 +39,13 @@ final readonly class OperationFormHandler implements RequestHandlerInterface
     /** @var (\Closure(ServerRequestInterface): string)|null */
     private ?\Closure $localeResolver;
 
+    /** @var (\Closure(ServerRequestInterface, Operation): array<string, list<FieldOption>>)|null */
+    private ?\Closure $optionsResolver;
+
     /**
      * @param callable(Operation, array<string, mixed>, ServerRequestInterface): ResponseInterface $executor
      * @param (callable(ServerRequestInterface): string)|null                                      $localeResolver
+     * @param (callable(ServerRequestInterface, Operation): array<string, list<FieldOption>>)|null $optionsResolver
      */
     public function __construct(
         private Operation $operation,
@@ -52,9 +56,11 @@ final readonly class OperationFormHandler implements RequestHandlerInterface
         ?callable $localeResolver = null,
         private string $submitLabel = 'Submit',
         private ?string $documentTitle = null,
+        ?callable $optionsResolver = null,
     ) {
         $this->executor = \Closure::fromCallable($executor);
         $this->localeResolver = $localeResolver === null ? null : \Closure::fromCallable($localeResolver);
+        $this->optionsResolver = $optionsResolver === null ? null : \Closure::fromCallable($optionsResolver);
     }
 
     /**
@@ -72,6 +78,7 @@ final readonly class OperationFormHandler implements RequestHandlerInterface
                 $this->operation,
                 csrfToken: \is_string($csrf) && trim($csrf) !== '' ? trim($csrf) : null,
                 locale: $locale,
+                fieldOptions: $this->resolveFieldOptions($request),
             );
 
             $markup = $this->renderer->render($form, $action, $this->submitLabel);
@@ -83,7 +90,12 @@ final readonly class OperationFormHandler implements RequestHandlerInterface
             return $this->responseFactory->createResponse(405)->withHeader('Allow', 'GET, POST');
         }
 
-        $bound = $this->binder->bindRequest($this->operation, $request, $locale);
+        $bound = $this->binder->bindRequest(
+            $this->operation,
+            $request,
+            $locale,
+            $this->resolveFieldOptions($request),
+        );
         if (!$bound->isValid()) {
             $markup = $this->renderer->render($bound, $action, $this->submitLabel);
 
@@ -91,6 +103,20 @@ final readonly class OperationFormHandler implements RequestHandlerInterface
         }
 
         return ($this->executor)($this->operation, $bound->values, $request);
+    }
+
+    /**
+     * Resolves dynamic field options from the optional host callback, or an empty map when unset.
+     *
+     * @return array<string, list<FieldOption>>
+     */
+    private function resolveFieldOptions(ServerRequestInterface $request): array
+    {
+        if ($this->optionsResolver === null) {
+            return [];
+        }
+
+        return ($this->optionsResolver)($request, $this->operation);
     }
 
     /**
