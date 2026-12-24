@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/getmilpa/forms/compare/v0.3.0...v0.4.0) (2026-12-24)
+
+
+### Features
+
+* **forms:** add FormMiddlewareStack for per-route CSRF-protected forms ([#12](https://github.com/getmilpa/forms/issues/12)) ([361babd](https://github.com/getmilpa/forms/commit/361babdd6f92ccdcdc2bdf20ed3fa0d1da799497))
+
 ## [0.3.0](https://github.com/getmilpa/forms/compare/v0.2.2...v0.3.0) (2026-12-22)
 
 
