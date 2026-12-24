@@ -28,7 +28,8 @@
         "milpa/web-security": ">=0.1 <1.0",
         "psr/http-factory": "^1.0",
         "psr/http-message": "^1.1 || ^2.0",
-        "psr/http-server-handler": "^1.0"
+        "psr/http-server-handler": "^1.0",
+        "psr/http-server-middleware": "^1.0"
     },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3.75",
@@ -62,12 +63,13 @@
                     "Milpa\\Forms\\LocaleErrorTranslator",
                     "Milpa\\Forms\\FormHtmlRenderer",
                     "Milpa\\Forms\\FormDocument",
+                    "Milpa\\Forms\\FormMiddlewareStack",
                     "Milpa\\Forms\\OperationFormHandler"
                 ],
                 "provides": [
                     "http.forms"
                 ],
-                "briefing": "Composer library milpa/forms is installed and autoloaded (do NOT add to plugin requires; adds zero cookies or session state to unopted routes). This is the user-facing HTTP web form layer built on top of milpa/live's low-level Milpa\\Live\\Schema engine (use milpa/forms instead of wiring SchemaFormParser/FormBinder by hand). Bind PSR-7 requests directly against a milpa/command Operation inputSchema via Milpa\\Forms\\OperationFormBinder (with LocaleErrorTranslator for en/es/custom error localization). Supply dynamic Milpa\\Forms\\FieldOption maps for repository- or tenant-backed <select> fields; OperationFormBinder fail-closes submitted values against enabled option values. Render escaped HTML5 forms with FormHtmlRenderer (forwarding FieldConstraints to minlength/maxlength/min/max/step/pattern, rendering <textarea> for long text, emitting hidden _csrf when present, and rendering FieldOption value/label pairs when provided) and serve explicit form endpoints via OperationFormHandler($operation, $executor, $responseFactory) behind milpa/web-security CsrfMiddleware scoped by PathMatcher: invalid submissions return 422 with localized alerts and never call $executor.",
+                "briefing": "Composer library milpa/forms is installed and autoloaded (do NOT add to plugin requires; adds zero cookies or session state to unopted routes). This is the user-facing HTTP web form layer built on top of milpa/live's low-level Milpa\\Live\\Schema engine (use milpa/forms instead of wiring SchemaFormParser/FormBinder by hand). Bind PSR-7 requests directly against a milpa/command Operation inputSchema via Milpa\\Forms\\OperationFormBinder (with LocaleErrorTranslator for en/es/custom error localization). Supply dynamic Milpa\\Forms\\FieldOption maps for repository- or tenant-backed <select> fields; OperationFormBinder fail-closes submitted values against enabled option values. Render escaped HTML5 forms with FormHtmlRenderer (forwarding FieldConstraints to minlength/maxlength/min/max/step/pattern, rendering <textarea> for long text, emitting hidden _csrf when present, and rendering FieldOption value/label pairs when provided). Mount a public CSRF-protected form directly on a plugin Route without editing config/http.php: register OperationFormHandler($operation, $executor, $psr17) in DI and return new Route('/<path>', [HttpMethod::GET, HttpMethod::POST], '<name>', FormMiddlewareStack::forPath('/<path>', $root . '/var/<name>-csrf.json', $psr17), new HandlerReference(OperationFormHandler::class, 'handle')). Invalid submissions return 422 with localized alerts (Accept-Language en/es) and never call $executor; missing CSRF returns 403; sibling routes such as /ping receive zero cookies or store touches.",
                 "contracts": {
                     "http.forms": "Milpa\\Forms\\OperationFormHandler"
                 }
