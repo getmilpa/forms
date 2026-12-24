@@ -102,12 +102,8 @@ final class FormMiddlewareStackTest extends TestCase
         self::assertSame(200, $get->getStatusCode());
         $html = (string) $get->getBody();
         self::assertStringContainsString('<form', $html);
-        self::assertSame(1, preg_match('/name="_csrf"\s+value="([^"]+)"/', $html, $tokenMatch), $html);
-        $csrfToken = $tokenMatch[1];
-        $setCookie = $get->getHeaderLine('Set-Cookie');
-        self::assertNotSame('', $setCookie);
-        self::assertSame(1, preg_match('/^([^=]+)=([^;]+)/', $setCookie, $cookieMatch), $setCookie);
-        $cookies = [$cookieMatch[1] => $cookieMatch[2]];
+        $csrfToken = self::extractCsrfToken($html);
+        $cookies = self::extractCookie($get->getHeaderLine('Set-Cookie'));
 
         // 3. POST without CSRF token fails closed with 403 and zero executions.
         $noCsrf = $this->dispatch(
@@ -139,8 +135,7 @@ final class FormMiddlewareStackTest extends TestCase
             $formHandler,
             (new ServerRequest('GET', '/rentals/book'))->withCookieParams($cookies),
         );
-        self::assertSame(1, preg_match('/name="_csrf"\s+value="([^"]+)"/', (string) $get2->getBody(), $tokenMatch2));
-        $csrfToken2 = $tokenMatch2[1];
+        $csrfToken2 = self::extractCsrfToken((string) $get2->getBody());
 
         // 5. POST with valid CSRF and invalid date returns 422 localized in English, zero executions.
         $invalidEn = $this->dispatch(
@@ -161,8 +156,7 @@ final class FormMiddlewareStackTest extends TestCase
             $formHandler,
             (new ServerRequest('GET', '/rentals/book'))->withCookieParams($cookies),
         );
-        self::assertSame(1, preg_match('/name="_csrf"\s+value="([^"]+)"/', (string) $get3->getBody(), $tokenMatch3));
-        $csrfToken3 = $tokenMatch3[1];
+        $csrfToken3 = self::extractCsrfToken((string) $get3->getBody());
 
         $valid = $this->dispatch(
             $stack,
@@ -173,6 +167,25 @@ final class FormMiddlewareStackTest extends TestCase
         );
         self::assertSame(201, $valid->getStatusCode());
         self::assertSame([['unit_id' => 'u1', 'starts_on' => '2031-04-08']], $executions);
+    }
+
+    private static function extractCsrfToken(string $html): string
+    {
+        if (preg_match('/name="_csrf"\s+value="([^"]+)"/', $html, $match) !== 1) {
+            self::fail('Expected hidden _csrf input in form HTML: ' . $html);
+        }
+
+        return $match[1];
+    }
+
+    /** @return array<string, string> */
+    private static function extractCookie(string $setCookie): array
+    {
+        if (preg_match('/^([^=]+)=([^;]+)/', $setCookie, $match) !== 1) {
+            self::fail('Expected Set-Cookie header, got: ' . $setCookie);
+        }
+
+        return [$match[1] => $match[2]];
     }
 
     /** @return iterable<string, array{0: list<string>, 1: string, 2: int}> */
