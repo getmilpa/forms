@@ -184,6 +184,41 @@ final class FormsFalsifierTest extends TestCase
         ], $recorder->last);
     }
 
+    /** Both ways of writing a catalog have the same type, so neither PHP nor PHPStan says which one a house wrote. */
+    public function testACatalogWrittenByErrorCodeIsReadLikeOneWrittenByLocale(): void
+    {
+        $byLocale = new LocaleErrorTranslator([
+            'en' => ['required' => 'Fill in {label}.', 'invalid_date' => 'Use YYYY-MM-DD.'],
+            'es_MX' => ['required' => 'Llena {label}.'],
+        ]);
+        $byCode = new LocaleErrorTranslator([
+            'required' => ['en' => 'Fill in {label}.', 'es_MX' => 'Llena {label}.'],
+            'invalid_date' => ['en' => 'Use YYYY-MM-DD.'],
+        ]);
+
+        self::assertSame('Llena Unit.', $byCode->translate('Unit', new FieldError('required', 'raw'), 'es-MX'));
+        foreach (['en', 'es', 'es-MX', 'fr'] as $locale) {
+            foreach (['required', 'invalid_date', 'too_short', 'of_the_house'] as $code) {
+                $error = new FieldError($code, 'raw');
+                self::assertSame($byLocale->translate('Unit', $error, $locale), $byCode->translate('Unit', $error, $locale), $locale . ' ' . $code);
+            }
+        }
+    }
+
+    /** Whoever looks for a class finds it where the package is presented; FormMiddlewareStack shipped without a word there. */
+    public function testTheReadmeNamesEveryPublicClass(): void
+    {
+        $root = \dirname(__DIR__);
+        $readme = (string) file_get_contents($root . '/README.md');
+        $classes = array_map(static fn (string $file): string => 'Milpa\\Forms\\' . basename($file, '.php'), glob($root . '/src/*.php') ?: []);
+        /** @var array{extra: array{milpa: array{capability: array{unlocks: list<string>}}}} $composer */
+        $composer = json_decode((string) file_get_contents($root . '/composer.json'), true, 512, \JSON_THROW_ON_ERROR);
+
+        self::assertNotSame([], $classes);
+        self::assertEqualsCanonicalizing($classes, $composer['extra']['milpa']['capability']['unlocks']);
+        self::assertSame([], array_values(array_filter($classes, static fn (string $class): bool => !str_contains($readme, '| `' . $class . '` |'))));
+    }
+
     public function testJsonPayloadCustomLocaleFallbackAndMethodNotAllowed(): void
     {
         $factory = new Psr17Factory();

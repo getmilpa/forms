@@ -17,6 +17,9 @@ namespace Milpa\Forms\Tests;
 use Milpa\Command\Operation;
 use Milpa\Forms\FormMiddlewareStack;
 use Milpa\Forms\OperationFormHandler;
+use Milpa\Http\Routing\MatchStatus;
+use Milpa\Http\Routing\Route;
+use Milpa\Http\Routing\Router;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -207,6 +210,134 @@ final class FormMiddlewareStackTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
 
         FormMiddlewareStack::forPaths($prefixes, $storePath, new Psr17Factory(), ttlSeconds: $ttl);
+    }
+
+    /** @return iterable<string, array{string, string}> what the route declares and the path a browser asks for */
+    public static function pathsARouterServes(): iterable
+    {
+        yield 'as it is written' => ['/rentals/book', '/rentals/book'];
+        yield 'a slash at the end that the request does not carry' => ['/rentals/book/', '/rentals/book'];
+        yield 'a slash at the end that only the request carries' => ['/rentals/book', '/rentals/book/'];
+        yield 'a parameter in the middle' => ['/units/{unit}/book', '/units/7/book'];
+        yield 'a parameter in the middle and a slash that only the request carries' => ['/units/{unit}/book', '/units/7/book/'];
+        yield 'a parameter in the middle and a slash that the request does not carry' => ['/units/{unit}/book/', '/units/7/book'];
+        yield 'a parameter with nothing in it' => ['/units/{unit}/book', '/units//book'];
+        yield 'two parameters' => ['/sites/{site}/units/{unit}/book', '/sites/a/units/7/book'];
+        yield 'a parameter at the start' => ['/{tenant}/book', '/acme/book'];
+        yield 'a parameter at the end' => ['/units/{unit}', '/units/7'];
+        yield 'nothing but a parameter' => ['/{form}', '/book'];
+        yield 'the root' => ['/', '/'];
+    }
+
+    /**
+     * The path is the one the route declares, copied: a router serves it with or without the last slash and with any value
+     * in its parameters, and the stack covers each of them.
+     */
+    #[DataProvider('pathsARouterServes')]
+    public function testEveryPathTheRouteServesIsProtected(string $declared, string $asked): void
+    {
+        $psr17 = new Psr17Factory();
+        $ran = 0;
+        $form = new OperationFormHandler(
+            new Operation(name: 'rental:book', description: 'Book.', handler: static fn (): array => [], inputSchema: ['type' => 'object', 'properties' => ['unit' => ['type' => 'string']]], mutating: true),
+            static function () use (&$ran, $psr17): ResponseInterface {
+                ++$ran;
+
+                return $psr17->createResponse(201);
+            },
+            $psr17,
+        );
+        $stack = FormMiddlewareStack::forPath($declared, $this->dir . '/csrf.json', $psr17);
+        $form = self::routed($psr17, [$declared => $form]);
+        self::assertSame(405, $form->handle(new ServerRequest('DELETE', $asked))->getStatusCode(), 'control: the router knows this path');
+
+        $refused = $this->dispatch($stack, $form, (new ServerRequest('POST', $asked))->withParsedBody(['unit' => 'u1']));
+        self::assertSame([403, 0], [$refused->getStatusCode(), $ran], 'without a token nothing runs');
+
+        $page = $this->dispatch($stack, $form, new ServerRequest('GET', $asked));
+        $sent = (new ServerRequest('POST', $asked))
+            ->withCookieParams(self::extractCookie($page->getHeaderLine('Set-Cookie')))
+            ->withParsedBody(['unit' => 'u1', '_csrf' => self::extractCsrfToken((string) $page->getBody())]);
+        self::assertSame([201, 1], [$this->dispatch($stack, $form, $sent)->getStatusCode(), $ran], 'control: with the token of its page it runs');
+    }
+
+    /** A stack put around the whole application is only around its form: the routes beside it answer with no session. */
+    public function testAParameterDoesNotSpreadTheStackToOtherRoutes(): void
+    {
+        $psr17 = new Psr17Factory();
+        $store = $this->dir . '/csrf.json';
+        $stack = FormMiddlewareStack::forPaths(['/units/{unit}/book', '/rentals/book/'], $store, $psr17);
+        $plain = new class ($psr17) implements RequestHandlerInterface {
+            /** @var array<string, mixed> what the last request carried */
+            public array $given = [];
+
+            public function __construct(private readonly Psr17Factory $psr17)
+            {
+            }
+
+            public function handle(ServerRequestInterface $request): ResponseInterface
+            {
+                $this->given = $request->getAttributes();
+
+                return $this->psr17->createResponse(200);
+            }
+        };
+        $siblings = ['/ping', '/units', '/units/health', '/units/{unit}', '/units/{unit}/books', '/unitsold', '/rentals', '/rentals/bookings'];
+        $app = self::routed($psr17, array_fill_keys([...$siblings, '/units/{unit}/book'], $plain));
+
+        foreach ([...$siblings, '/units/', '/units/7', '/units/7/books'] as $sibling) {
+            foreach (['GET', 'POST'] as $method) {
+                // With nothing of its own, and with a session the application opened by itself.
+                foreach ([[], ['milpa.session_id' => str_repeat('a', 32)]] as $own) {
+                    $request = new ServerRequest($method, $sibling);
+                    foreach ($own as $name => $value) {
+                        $request = $request->withAttribute($name, $value);
+                    }
+                    $answer = $this->dispatch($stack, $app, $request);
+                    self::assertSame([200, [], $own], [$answer->getStatusCode(), $answer->getHeaders(), $plain->given], "{$method} {$sibling}");
+                }
+            }
+        }
+        self::assertFileDoesNotExist($store);
+
+        $form = $this->dispatch($stack, $app, new ServerRequest('GET', '/units/7/book'));
+        self::assertTrue($form->hasHeader('Set-Cookie'), 'control: the form beside them does open a session');
+        self::assertSame(403, $this->dispatch($stack, $app, new ServerRequest('POST', '/units/7/book'))->getStatusCode());
+    }
+
+    /**
+     * What the router of milpa/http does with these handlers, each at the path it is declared with.
+     *
+     * @param array<string, RequestHandlerInterface> $handlers
+     */
+    private static function routed(Psr17Factory $psr17, array $handlers): RequestHandlerInterface
+    {
+        $routes = [];
+        foreach (array_keys($handlers) as $path) {
+            $routes[] = Route::get($path, [RequestHandlerInterface::class, 'handle'], $path);
+            $routes[] = Route::post($path, [RequestHandlerInterface::class, 'handle'], $path);
+        }
+
+        return new class ($psr17, new Router(...$routes), $handlers) implements RequestHandlerInterface {
+            /** @param array<string, RequestHandlerInterface> $handlers */
+            public function __construct(
+                private readonly Psr17Factory $psr17,
+                private readonly Router $router,
+                private readonly array $handlers,
+            ) {
+            }
+
+            public function handle(ServerRequestInterface $request): ResponseInterface
+            {
+                $result = $this->router->match($request);
+
+                return match ($result->status) {
+                    MatchStatus::MATCHED => $this->handlers[$result->route->name ?? '']->handle($request),
+                    MatchStatus::METHOD_NOT_ALLOWED => $this->psr17->createResponse(405),
+                    MatchStatus::NOT_FOUND => $this->psr17->createResponse(404),
+                };
+            }
+        };
     }
 
     /** @param list<MiddlewareInterface> $middlewares */

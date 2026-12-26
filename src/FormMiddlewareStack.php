@@ -38,7 +38,9 @@ use Psr\Http\Server\MiddlewareInterface;
 final class FormMiddlewareStack
 {
     /**
-     * Build the ordered session + hardening + CSRF middleware list scoped to one literal path prefix.
+     * Build the ordered session + hardening + CSRF middleware list scoped to one path prefix.
+     *
+     * The path the route declares can be passed as it is, with its `{parameters}` and with or without a last slash.
      *
      * @return list<MiddlewareInterface>
      *
@@ -56,6 +58,9 @@ final class FormMiddlewareStack
 
     /**
      * Build the ordered session + hardening + CSRF middleware list scoped to one or more path prefixes.
+     *
+     * A prefix covers its path and everything below it. A `{parameter}` stands for any one segment: `/units/{unit}/book`
+     * covers `/units/7/book` and what is below, and leaves `/units` and `/units/health` alone.
      *
      * @param list<string> $pathPrefixes
      *
@@ -85,7 +90,7 @@ final class FormMiddlewareStack
                 || preg_match('/\s/', $trimmed) === 1
             ) {
                 throw new \InvalidArgumentException(
-                    \sprintf('Form middleware path prefix "%s" must be a literal path starting with "/".', $prefix),
+                    \sprintf('Form middleware path prefix "%s" must be a path starting with "/", with no query, fragment or whitespace.', $prefix),
                 );
             }
             $normalized[] = $trimmed;
