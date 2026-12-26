@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/getmilpa/forms/compare/v0.4.0...v0.4.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **forms:** scope FormMiddlewareStack with route paths and support error-code catalogs ([#16](https://github.com/getmilpa/forms/issues/16)) ([a63e5ae](https://github.com/getmilpa/forms/commit/a63e5ae3cc8f2347082106b0c7b85846758dd84c))
+
 ## [0.4.0](https://github.com/getmilpa/forms/compare/v0.3.0...v0.4.0) (2026-12-24)
 
 
