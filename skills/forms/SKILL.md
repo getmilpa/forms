@@ -9,10 +9,11 @@ description: Bind, validate, localize errors, and render CSRF-protected HTML for
 
 ## Core Pattern
 
-1. Scope `CsrfMiddleware` strictly to form prefixes via `Milpa\WebSecurity\PathMatcher`.
+1. Put `Milpa\Forms\FormMiddlewareStack::forPath('/<path>', $csrfStorePath, $responseFactory)` on the form's route, with the path that route declares (`{parameters}` included). It scopes the session, the hardened cookie and `CsrfMiddleware` to that form.
 2. Wire an explicit `Milpa\Forms\OperationFormHandler($operation, $executor, $responseFactory)` on the opted-in route.
 3. Let `$executor` invoke your governed `OperationRunner` with the typed `$values` returned after validation passes.
-4. Customize error localization by passing a `Milpa\Forms\LocaleErrorTranslator($customCatalogs)` to `OperationFormBinder`.
+4. Customize error localization with `new OperationFormBinder(translator: new LocaleErrorTranslator(['es' => ['required' => 'Llena {label}.']]))`, by locale or by error code.
+5. A route names its handler by class: an app with two forms wraps each `OperationFormHandler` in a class of its own.
 
 ## Invariants
 

@@ -38,7 +38,9 @@ use Psr\Http\Server\MiddlewareInterface;
 final class FormMiddlewareStack
 {
     /**
-     * Build the ordered session + hardening + CSRF middleware list scoped to one literal path prefix.
+     * Build the ordered session + hardening + CSRF middleware list scoped to one path prefix.
+     *
+     * The path the route declares can be passed as it is, with its `{parameters}` and with or without a last slash.
      *
      * @return list<MiddlewareInterface>
      *
@@ -56,6 +58,9 @@ final class FormMiddlewareStack
 
     /**
      * Build the ordered session + hardening + CSRF middleware list scoped to one or more path prefixes.
+     *
+     * A prefix covers its path and everything below it. One with a `{parameter}` covers from the last segment written
+     * before it: `/units/{unit}/book` covers `/units` and what is below.
      *
      * @param list<string> $pathPrefixes
      *
@@ -88,7 +93,7 @@ final class FormMiddlewareStack
                     \sprintf('Form middleware path prefix "%s" must be a literal path starting with "/".', $prefix),
                 );
             }
-            $normalized[] = $trimmed;
+            $normalized[] = self::literal($trimmed);
         }
 
         if (trim($csrfStorePath) === '') {
@@ -107,5 +112,18 @@ final class FormMiddlewareStack
             new SessionHardeningMiddleware(policy: $policy, matcher: $matcher),
             new CsrfMiddleware($store, $responseFactory, matcher: $matcher),
         ];
+    }
+
+    /**
+     * The part of a declared path that every request for it carries.
+     *
+     * A router fills `{parameters}` and serves a path with or without its last slash; the matcher takes literal text.
+     */
+    private static function literal(string $path): string
+    {
+        $parameter = strpos($path, '{');
+        $written = $parameter === false ? $path : substr($path, 0, (int) strrpos(substr($path, 0, $parameter), '/'));
+
+        return rtrim($written, '/') ?: '/';
     }
 }

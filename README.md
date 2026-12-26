@@ -47,6 +47,43 @@ $handler = new OperationFormHandler(
 );
 ```
 
+Those are the pieces. On a plugin route, `FormMiddlewareStack` puts the session, the hardened cookie and the CSRF check
+around the form, on that route and nowhere else, without touching `config/http.php`:
+
+```php
+use Milpa\Forms\FormMiddlewareStack;
+use Milpa\Forms\LocaleErrorTranslator;
+use Milpa\Forms\OperationFormBinder;
+use Milpa\Forms\OperationFormHandler;
+
+// boot(): the form, in the container.
+$this->container->registerService(OperationFormHandler::class, new OperationFormHandler(
+    operation: $operation,
+    executor: static fn ($op, array $values, $request) => $runGovernedOperation($op, $values, $request),
+    responseFactory: $psr17,
+    binder: new OperationFormBinder(translator: new LocaleErrorTranslator([
+        'en' => ['required' => 'Fill in {label}.'],
+        'es' => ['required' => 'Llena {label}.'],
+    ])),
+    documentTitle: 'Book a unit',
+));
+
+// routes(): the path of the route and the path of the stack are the same one.
+new Route(
+    '/rentals/book',
+    [HttpMethod::GET, HttpMethod::POST],
+    'rentals.book',
+    FormMiddlewareStack::forPath('/rentals/book', $root . '/var/rentals-csrf.json', $psr17),
+    new HandlerReference(OperationFormHandler::class, 'handle'),
+);
+```
+
+- Pass the path as the route declares it: `/units/{unit}/book` and a last slash are both fine. With a parameter, the stack
+  covers from the last segment written before it, here `/units`.
+- A route names its handler by class, so the container holds one `OperationFormHandler`. An app with two forms gives each
+  one a small class of its own that holds its `OperationFormHandler` and calls `handle()`.
+- A message catalog may be written by locale, as above, or by error code: `['required' => ['en' => '…', 'es' => '…']]`.
+
 - `GET` renders an escaped HTML5 form with `<input type="hidden" name="_csrf">` when an active CSRF token is present.
 - `POST` coerces and validates against `$operation->inputSchema` via `milpa/live`, returning `422` with localized errors (`en`, `es`, or custom catalogs) on failure or forwarding typed values to your governed executor on success.
 - Stateless routes excluded from `PathMatcher` remain untouched with zero cookies or session state.
@@ -61,6 +98,8 @@ $handler = new OperationFormHandler(
 | `Milpa\Forms\ErrorTranslatorInterface` | Contract translating `milpa/live` `FieldError` codes into localized messages |
 | `Milpa\Forms\LocaleErrorTranslator` | Built-in `en` and `es` message catalogs with custom locale override support |
 | `Milpa\Forms\FormHtmlRenderer` | Pure XSS-escaped HTML5 form renderer (`input`, `select`, `checkbox`, `_csrf`, alerts) |
+| `Milpa\Forms\FormDocument` | Wraps the form in a complete, escaped HTML5 document with its title and language |
+| `Milpa\Forms\FormMiddlewareStack` | The session, hardened cookie and CSRF middleware of one form, for the route that serves it |
 | `Milpa\Forms\OperationFormHandler` | Opt-in PSR-15 handler (`GET` render, `POST` validate + governed executor, `422` errors, `405` guard) |
 
 ## License

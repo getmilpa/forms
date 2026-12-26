@@ -209,6 +209,70 @@ final class FormMiddlewareStackTest extends TestCase
         FormMiddlewareStack::forPaths($prefixes, $storePath, new Psr17Factory(), ttlSeconds: $ttl);
     }
 
+    /** @return iterable<string, array{string, string}> what the route declares and the path a browser asks for */
+    public static function pathsARouterServes(): iterable
+    {
+        yield 'as it is written' => ['/rentals/book', '/rentals/book'];
+        yield 'a slash at the end that the request does not carry' => ['/rentals/book/', '/rentals/book'];
+        yield 'a slash at the end that only the request carries' => ['/rentals/book', '/rentals/book/'];
+        yield 'a parameter in the middle' => ['/units/{unit}/book', '/units/7/book'];
+        yield 'a parameter at the end' => ['/units/{unit}', '/units/7'];
+        yield 'nothing but a parameter' => ['/{form}', '/book'];
+        yield 'the root' => ['/', '/'];
+    }
+
+    /**
+     * The path is the one the route declares, copied: a router serves it with or without the last slash and with any value
+     * in its parameters, and the stack covers each of them.
+     */
+    #[DataProvider('pathsARouterServes')]
+    public function testEveryPathTheRouteServesIsProtected(string $declared, string $asked): void
+    {
+        $psr17 = new Psr17Factory();
+        $ran = 0;
+        $form = new OperationFormHandler(
+            new Operation(name: 'rental:book', description: 'Book.', handler: static fn (): array => [], inputSchema: ['type' => 'object', 'properties' => ['unit' => ['type' => 'string']]], mutating: true),
+            static function () use (&$ran, $psr17): ResponseInterface {
+                ++$ran;
+
+                return $psr17->createResponse(201);
+            },
+            $psr17,
+        );
+        $stack = FormMiddlewareStack::forPath($declared, $this->dir . '/csrf.json', $psr17);
+
+        $refused = $this->dispatch($stack, $form, (new ServerRequest('POST', $asked))->withParsedBody(['unit' => 'u1']));
+        self::assertSame([403, 0], [$refused->getStatusCode(), $ran], 'without a token nothing runs');
+
+        $page = $this->dispatch($stack, $form, new ServerRequest('GET', $asked));
+        $sent = (new ServerRequest('POST', $asked))
+            ->withCookieParams(self::extractCookie($page->getHeaderLine('Set-Cookie')))
+            ->withParsedBody(['unit' => 'u1', '_csrf' => self::extractCsrfToken((string) $page->getBody())]);
+        self::assertSame([201, 1], [$this->dispatch($stack, $form, $sent)->getStatusCode(), $ran], 'control: with the token of its page it runs');
+    }
+
+    public function testAParameterDoesNotSpreadTheStackToOtherRoutes(): void
+    {
+        $psr17 = new Psr17Factory();
+        $store = $this->dir . '/csrf.json';
+        $stack = FormMiddlewareStack::forPaths(['/units/{unit}/book', '/rentals/book/'], $store, $psr17);
+        $plain = new class ($psr17) implements RequestHandlerInterface {
+            public function __construct(private readonly Psr17Factory $psr17)
+            {
+            }
+
+            public function handle(ServerRequestInterface $request): ResponseInterface
+            {
+                return $this->psr17->createResponse(200);
+            }
+        };
+
+        foreach (['/ping', '/unitsold', '/rentals', '/rentals/bookings'] as $sibling) {
+            self::assertSame('', $this->dispatch($stack, $plain, new ServerRequest('GET', $sibling))->getHeaderLine('Set-Cookie'), $sibling);
+        }
+        self::assertFileDoesNotExist($store);
+    }
+
     /** @param list<MiddlewareInterface> $middlewares */
     private function dispatch(
         array $middlewares,
