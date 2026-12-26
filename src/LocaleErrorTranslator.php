@@ -66,12 +66,25 @@ final readonly class LocaleErrorTranslator implements ErrorTranslatorInterface
     private array $catalogs;
 
     /**
-     * @param array<string, array<string, string>> $customCatalogs additional or overriding locale => (code => template) maps
+     * Merge the messages of a house over the built-in ones.
+     *
+     * A catalog may be written by locale, `['es' => ['required' => '…']]`, or by error code, `['required' => ['es' => '…']]`.
+     * Both have the same type, and the second one used to be dropped without a word. No error code is a locale, so which
+     * one was written is never a guess. A code this package does not know is only read by locale.
+     *
+     * @param array<string, array<string, string>> $customCatalogs additional or overriding templates, by locale or by error code
      */
     public function __construct(array $customCatalogs = [])
     {
         $merged = self::DEFAULT_CATALOGS;
         foreach ($customCatalogs as $locale => $entries) {
+            if (isset(self::DEFAULT_CATALOGS['en'][$locale])) {
+                foreach ($entries as $inLocale => $template) {
+                    $merged[self::normalizeLocale($inLocale)][$locale] = $template;
+                }
+
+                continue;
+            }
             $normalized = self::normalizeLocale($locale);
             $merged[$normalized] = array_merge($merged[$normalized] ?? [], $entries);
         }
