@@ -78,8 +78,8 @@ new Route(
 );
 ```
 
-- Pass the path as the route declares it: `/units/{unit}/book` and a last slash are both fine. With a parameter, the stack
-  covers from the last segment written before it, here `/units`.
+- Pass the path as the route declares it: `/units/{unit}/book` and a last slash are both fine. A parameter stands for any
+  one segment, so the stack covers `/units/7/book` and leaves `/units` and `/units/health` without cookies.
 - A route names its handler by class, so the container holds one `OperationFormHandler`. An app with two forms gives each
   one a small class of its own that holds its `OperationFormHandler` and calls `handle()`.
 - A message catalog may be written by locale, as above, or by error code: `['required' => ['en' => '…', 'es' => '…']]`.
