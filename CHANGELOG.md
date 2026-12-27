@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/getmilpa/forms/compare/v0.4.1...v0.5.0) (2026-12-27)
+
+
+### Features
+
+* **document:** allow an optional same-origin icon link in form pages ([#20](https://github.com/getmilpa/forms/issues/20)) ([60e8510](https://github.com/getmilpa/forms/commit/60e85106a1769b4d9c55807c804e9410af93dad6))
+
 ## [0.4.1](https://github.com/getmilpa/forms/compare/v0.4.0...v0.4.1) (2026-12-26)
 
 
