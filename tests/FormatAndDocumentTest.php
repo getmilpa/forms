@@ -133,5 +133,114 @@ final class FormatAndDocumentTest extends TestCase
         $withNotice = FormDocument::wrap('Status', '<p>Done</p>', '   ', 'All slots open.');
         self::assertStringContainsString('<html lang="en">', $withNotice);
         self::assertStringContainsString('<p>All slots open.</p>', $withNotice);
+        self::assertStringNotContainsString('<link', $withNotice);
+    }
+
+    public function testDocumentIconHrefEmitsEscapedSameOriginLinkAndRejectsUnsafeValues(): void
+    {
+        $noIcon = FormDocument::wrap('Default', '<p>Body</p>');
+        self::assertStringNotContainsString('<link', $noIcon);
+
+        $blankIcon = FormDocument::wrap('Blank', '<p>Body</p>', iconHref: '   ');
+        self::assertStringNotContainsString('<link', $blankIcon);
+
+        $svgDoc = FormDocument::wrap('Brand', '<p>Body</p>', iconHref: '/brand/logo.svg');
+        self::assertStringContainsString(
+            "<title>Brand</title>\n<link rel=\"icon\" type=\"image/svg+xml\" href=\"/brand/logo.svg\">\n</head>",
+            $svgDoc,
+        );
+
+        $upperSvgDoc = FormDocument::wrap('Brand', '<p>Body</p>', iconHref: '/brand/LOGO.SVG?v=2&t=1');
+        self::assertStringContainsString(
+            '<link rel="icon" type="image/svg+xml" href="/brand/LOGO.SVG?v=2&amp;t=1">',
+            $upperSvgDoc,
+        );
+
+        $icoDoc = FormDocument::wrap('Classic', '<p>Body</p>', iconHref: '/favicon.ico');
+        self::assertStringContainsString(
+            "<title>Classic</title>\n<link rel=\"icon\" href=\"/favicon.ico\">\n</head>",
+            $icoDoc,
+        );
+        self::assertStringNotContainsString('image/svg+xml', $icoDoc);
+
+        $unsafeIcons = [
+            'javascript:alert(1)',
+            'http://evil.example/icon.svg',
+            'https://evil.example/icon.svg',
+            'data:image/svg+xml,<svg/>',
+            '//evil.example/icon.svg',
+            '/\\evil.example/icon.svg',
+            'favicon.ico',
+            "/icon.svg\n<script>alert(1)</script>",
+            "/icon.svg\r\n",
+            "/icon\0.svg",
+            '/icon.svg" onload="alert(1)',
+            "/icon.svg' onclick='alert(1)",
+            '/my icon.svg',
+            ' /icon.svg',
+            "/icon.svg\t",
+            '/icon.svg<',
+            '/icon.svg>',
+        ];
+
+        foreach ($unsafeIcons as $bad) {
+            try {
+                FormDocument::wrap('Bad', '<p>Body</p>', iconHref: $bad);
+                self::fail('Expected unsafe iconHref to be rejected: ' . json_encode($bad));
+            } catch (\InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function testOperationFormHandlerPassesIconHrefOnGetAnd422AndFailsClosedOnInvalidIcon(): void
+    {
+        $psr17 = new Psr17Factory();
+        $op = new Operation(
+            name: 'tickets:create',
+            description: 'Open a ticket.',
+            handler: static fn (): array => ['ok' => true],
+            inputSchema: [
+                'type' => 'object',
+                'properties' => [
+                    'email' => ['type' => 'string', 'format' => 'email', 'description' => 'Email'],
+                ],
+                'required' => ['email'],
+            ],
+            mutating: true,
+        );
+
+        $handler = new OperationFormHandler(
+            operation: $op,
+            executor: static fn (): ResponseInterface => $psr17->createResponse(201),
+            responseFactory: $psr17,
+            documentTitle: 'Support Ticket',
+            iconHref: '/assets/brand.svg',
+        );
+
+        $get = $handler->handle($psr17->createServerRequest('GET', '/tickets'));
+        self::assertSame(200, $get->getStatusCode());
+        self::assertStringContainsString(
+            '<link rel="icon" type="image/svg+xml" href="/assets/brand.svg">',
+            (string) $get->getBody(),
+        );
+
+        $invalidPost = $handler->handle(
+            $psr17->createServerRequest('POST', '/tickets')->withParsedBody(['email' => 'not-valid']),
+        );
+        self::assertSame(422, $invalidPost->getStatusCode());
+        self::assertStringContainsString(
+            '<link rel="icon" type="image/svg+xml" href="/assets/brand.svg">',
+            (string) $invalidPost->getBody(),
+        );
+
+        $this->expectException(\InvalidArgumentException::class);
+        new OperationFormHandler(
+            operation: $op,
+            executor: static fn (): ResponseInterface => $psr17->createResponse(201),
+            responseFactory: $psr17,
+            documentTitle: 'Support Ticket',
+            iconHref: '//evil.example/icon.svg',
+        );
     }
 }

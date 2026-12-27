@@ -57,7 +57,9 @@ final readonly class OperationFormHandler implements RequestHandlerInterface
         private string $submitLabel = 'Submit',
         private ?string $documentTitle = null,
         ?callable $optionsResolver = null,
+        private ?string $iconHref = null,
     ) {
+        FormDocument::validateIconHref($iconHref);
         $this->executor = \Closure::fromCallable($executor);
         $this->localeResolver = $localeResolver === null ? null : \Closure::fromCallable($localeResolver);
         $this->optionsResolver = $optionsResolver === null ? null : \Closure::fromCallable($optionsResolver);
@@ -147,7 +149,7 @@ final readonly class OperationFormHandler implements RequestHandlerInterface
             return $markup;
         }
 
-        return FormDocument::wrap($this->documentTitle, $markup, $locale);
+        return FormDocument::wrap($this->documentTitle, $markup, $locale, iconHref: $this->iconHref);
     }
 
     /**
