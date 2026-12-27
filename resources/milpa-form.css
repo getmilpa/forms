@@ -1,0 +1,215 @@
+/*
+ * This file is part of milpa/forms — opt-in web form binding, CSRF, and localized validation over Operation schemas.
+ *
+ * (c) Rodrigo Vicente - TeamX Agency — https://teamx.agency <hola@teamx.agency>
+ *
+ * @license Apache-2.0
+ *
+ * @link    https://github.com/getmilpa/forms
+ */
+
+@layer milpa.components {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    font-family: var(--font-body, 'Space Grotesk', system-ui, -apple-system, sans-serif);
+    font-size: var(--text-base, 1rem);
+    line-height: var(--leading-normal, 1.5);
+    background: var(--bg, #17120D);
+    color: var(--text, #FAF5EF);
+    padding: var(--space-12, 3rem) var(--space-5, 1.25rem) var(--space-16, 4rem);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  main {
+    width: 100%;
+    max-width: 34rem;
+    margin: 0 auto;
+    padding: var(--space-8, 2rem);
+    background: var(--surface, #372F27);
+    border: var(--border-width, 1px) solid var(--border-subtle, #51483F);
+    border-radius: var(--radius-lg, 0.875rem);
+    box-shadow: var(--shadow-base, 0 2px 8px rgba(0, 0, 0, 0.45));
+  }
+
+  h1 {
+    margin: 0 0 var(--space-6, 1.5rem);
+    font-family: var(--font-heading, 'Space Grotesk', system-ui, -apple-system, sans-serif);
+    font-size: clamp(var(--text-2xl, 1.5rem), 3vw, var(--text-3xl, 1.875rem));
+    font-weight: var(--weight-semibold, 600);
+    line-height: var(--leading-tight, 1.15);
+    letter-spacing: var(--tracking-tight, -0.02em);
+    color: var(--text, #FAF5EF);
+  }
+
+  main > p {
+    margin: 0 0 var(--space-5, 1.25rem);
+    color: var(--text-secondary, #CBBFB4);
+  }
+
+  main > p:last-child {
+    margin-bottom: 0;
+  }
+
+  a {
+    color: var(--accent-text, #E8B14C);
+    font-weight: var(--weight-medium, 500);
+    text-underline-offset: 0.2em;
+  }
+
+  a:hover {
+    color: var(--accent-hover, #FFD286);
+  }
+
+  a:focus-visible {
+    outline: var(--focus-width, 2px) solid var(--focus, #E8B14C);
+    outline-offset: var(--focus-offset, 2px);
+    border-radius: var(--radius-xs, 0.25rem);
+  }
+
+  form {
+    display: grid;
+    gap: var(--space-5, 1.25rem);
+  }
+
+  [data-field] {
+    display: grid;
+    gap: var(--space-2, 0.5rem);
+  }
+
+  label {
+    font-size: var(--text-sm, 0.875rem);
+    font-weight: var(--weight-medium, 500);
+    color: var(--text-secondary, #CBBFB4);
+  }
+
+  input:not([type="checkbox"]):not([type="hidden"]),
+  textarea,
+  select {
+    width: 100%;
+    min-height: var(--control-min, 2.5rem);
+    padding: var(--space-2, 0.5rem) var(--space-3, 0.75rem);
+    font: inherit;
+    font-size: var(--text-base, 1rem);
+    line-height: var(--leading-normal, 1.5);
+    color: var(--text, #FAF5EF);
+    background: var(--bg, #17120D);
+    border: var(--border-width, 1px) solid var(--border, #6B6157);
+    border-radius: var(--radius-base, 0.5rem);
+    transition: border-color var(--dur-fast, 120ms) var(--ease-standard, ease),
+      box-shadow var(--dur-fast, 120ms) var(--ease-standard, ease);
+  }
+
+  textarea {
+    min-height: 7.5rem;
+    resize: vertical;
+  }
+
+  input[type="checkbox"] {
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: var(--accent, #E8B14C);
+    cursor: pointer;
+  }
+
+  input:not([type="checkbox"]):not([type="hidden"]):hover,
+  textarea:hover,
+  select:hover {
+    border-color: var(--border-strong, #847A70);
+  }
+
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: var(--focus-width, 2px) solid var(--focus, #E8B14C);
+    outline-offset: var(--focus-offset, 2px);
+    border-color: var(--focus, #E8B14C);
+  }
+
+  [aria-invalid="true"] {
+    border-color: var(--danger, #FF7F71);
+  }
+
+  [role="alert"] {
+    margin: 0;
+    padding: var(--space-2, 0.5rem) var(--space-3, 0.75rem);
+    font-size: var(--text-sm, 0.875rem);
+    color: var(--danger, #FF7F71);
+    background: var(--danger-bg, #310504);
+    border: var(--border-width, 1px) solid var(--danger-border, #82241E);
+    border-radius: var(--radius-sm, 0.375rem);
+  }
+
+  [role="status"] {
+    margin: 0 0 var(--space-5, 1.25rem);
+    padding: var(--space-3, 0.75rem) var(--space-4, 1rem);
+    color: var(--success, #5EC478);
+    background: var(--success-bg, #001E08);
+    border: var(--border-width, 1px) solid var(--success-border, #005A26);
+    border-radius: var(--radius-base, 0.5rem);
+    font-weight: var(--weight-medium, 500);
+  }
+
+  button[type="submit"] {
+    justify-self: start;
+    min-height: var(--control-min, 2.5rem);
+    padding: var(--space-2, 0.5rem) var(--space-6, 1.5rem);
+    font: inherit;
+    font-size: var(--text-base, 1rem);
+    font-weight: var(--weight-semibold, 600);
+    color: var(--text-on-accent, #17120D);
+    background: var(--accent, #E8B14C);
+    border: var(--border-width, 1px) solid var(--accent, #E8B14C);
+    border-radius: var(--radius-base, 0.5rem);
+    cursor: pointer;
+    transition: background-color var(--dur-fast, 120ms) var(--ease-standard, ease),
+      border-color var(--dur-fast, 120ms) var(--ease-standard, ease),
+      color var(--dur-fast, 120ms) var(--ease-standard, ease);
+  }
+
+  button[type="submit"]:hover {
+    background: var(--accent-hover, #FFD286);
+    border-color: var(--accent-hover, #FFD286);
+  }
+
+  button[type="submit"]:active {
+    background: var(--accent-active, #DC9E12);
+    border-color: var(--accent-active, #DC9E12);
+  }
+
+  button[type="submit"]:focus-visible {
+    outline: var(--focus-width, 2px) solid var(--focus, #E8B14C);
+    outline-offset: var(--focus-offset, 2px);
+  }
+
+  [data-theme="light"] button[type="submit"] {
+    color: var(--accent-text, #825B00);
+    background: transparent;
+    border-color: var(--accent, #A27200);
+  }
+
+  [data-theme="light"] button[type="submit"]:hover {
+    background: var(--accent-subtle, #FFE8C2);
+    border-color: var(--accent-hover, #825B00);
+  }
+
+  @media (max-width: 36rem) {
+    body {
+      padding: var(--space-6, 1.5rem) var(--space-4, 1rem) var(--space-12, 3rem);
+    }
+
+    main {
+      padding: var(--space-6, 1.5rem);
+    }
+
+    button[type="submit"] {
+      width: 100%;
+    }
+  }
+}

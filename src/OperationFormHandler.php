@@ -42,10 +42,14 @@ final readonly class OperationFormHandler implements RequestHandlerInterface
     /** @var (\Closure(ServerRequestInterface, Operation): array<string, list<FieldOption>>)|null */
     private ?\Closure $optionsResolver;
 
+    /** @var list<string> */
+    private array $stylesheets;
+
     /**
      * @param callable(Operation, array<string, mixed>, ServerRequestInterface): ResponseInterface $executor
      * @param (callable(ServerRequestInterface): string)|null                                      $localeResolver
      * @param (callable(ServerRequestInterface, Operation): array<string, list<FieldOption>>)|null $optionsResolver
+     * @param list<string>                                                                         $stylesheets
      */
     public function __construct(
         private Operation $operation,
@@ -58,8 +62,10 @@ final readonly class OperationFormHandler implements RequestHandlerInterface
         private ?string $documentTitle = null,
         ?callable $optionsResolver = null,
         private ?string $iconHref = null,
+        array $stylesheets = [],
     ) {
         FormDocument::validateIconHref($iconHref);
+        $this->stylesheets = FormDocument::validateStylesheets($stylesheets);
         $this->executor = \Closure::fromCallable($executor);
         $this->localeResolver = $localeResolver === null ? null : \Closure::fromCallable($localeResolver);
         $this->optionsResolver = $optionsResolver === null ? null : \Closure::fromCallable($optionsResolver);
@@ -149,7 +155,13 @@ final readonly class OperationFormHandler implements RequestHandlerInterface
             return $markup;
         }
 
-        return FormDocument::wrap($this->documentTitle, $markup, $locale, iconHref: $this->iconHref);
+        return FormDocument::wrap(
+            $this->documentTitle,
+            $markup,
+            $locale,
+            iconHref: $this->iconHref,
+            stylesheets: $this->stylesheets,
+        );
     }
 
     /**

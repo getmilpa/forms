@@ -118,8 +118,10 @@ final readonly class FormHtmlRenderer
             $inputType = $this->inputTypeFor($field);
             $valStr = \is_scalar($value) ? (string) $value : '';
             $constraintAttrs = $this->constraintAttributes($field);
+            $autocomplete = $this->autocompleteFor($field);
+            $autocompleteAttr = $autocomplete !== null ? ' autocomplete="' . $autocomplete . '"' : '';
             $lines[] = \sprintf(
-                '<input type="%s" id="%s" name="%s" value="%s"%s%s%s>',
+                '<input type="%s" id="%s" name="%s" value="%s"%s%s%s%s>',
                 $inputType,
                 self::esc($id),
                 self::esc($field->name),
@@ -127,6 +129,7 @@ final readonly class FormHtmlRenderer
                 $requiredAttr,
                 $invalidAttr,
                 $constraintAttrs,
+                $autocompleteAttr,
             );
         }
 
@@ -150,6 +153,34 @@ final readonly class FormHtmlRenderer
             'date' => 'date',
             'uri' => 'url',
             default => 'text',
+        };
+    }
+
+    private function autocompleteFor(FormField $field): ?string
+    {
+        if ($field->type !== FieldType::Text) {
+            return null;
+        }
+        if ($field->constraints->format === 'email') {
+            return 'email';
+        }
+        if ($field->constraints->format === 'uri') {
+            return 'url';
+        }
+
+        return match (strtolower($field->name)) {
+            'name', 'full_name', 'fullname' => 'name',
+            'first_name', 'given_name' => 'given-name',
+            'last_name', 'family_name' => 'family-name',
+            'email' => 'email',
+            'phone', 'tel', 'telephone' => 'tel',
+            'organization', 'company' => 'organization',
+            'website', 'url' => 'url',
+            'username' => 'username',
+            'address', 'street_address' => 'street-address',
+            'postal_code', 'zip', 'zip_code' => 'postal-code',
+            'country' => 'country-name',
+            default => null,
         };
     }
 
